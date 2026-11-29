@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabla de Meditații</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#eef1f5; --bar:#ffffff; --line:#d9dee6; --text:#1f2328; --muted:#5b6573;
+    --accent:#2563eb; --accent-soft:#dbe7ff; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;cursor:pointer}
+  #app{display:flex;flex-direction:column;height:100%}
+
+  /* toolbar */
+  #bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:var(--bar);
+    border-bottom:1px solid var(--line);user-select:none}
+  .grp{display:flex;align-items:center;gap:4px;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
+  .grp:last-child{border-right:0}
+  .spacer{flex:1}
+  .tb{display:inline-flex;align-items:center;gap:6px;height:36px;min-width:36px;padding:0 9px;border:1px solid transparent;
+    border-radius:8px;background:transparent;white-space:nowrap}
+  .tb:hover{background:#f1f4f8}
+  .tb.on{background:var(--accent-soft);border-color:#b8cdfa;color:#1741a6}
+  .tb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .tb .lbl{font-size:14px}
+  .sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
+  .sw.on{box-shadow:0 0 0 2px var(--accent)}
+  .sz{width:30px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid transparent;background:transparent}
+  .sz i{display:block;border-radius:50%;background:var(--text)}
+  .sz.on{background:var(--accent-soft);border-color:#b8cdfa}
+  #pageNum{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+  #status{display:inline-flex;align-items:center;gap:7px;padding:0 10px;height:32px;border-radius:16px;background:#f1f4f8;color:var(--muted);font-size:14px}
+  #status i{width:9px;height:9px;border-radius:50%;background:#9aa4b2}
+  #status.ok{background:#e7f6ec;color:#166534} #status.ok i{background:var(--ok)}
+  #status.warn{background:#fff4e0;color:#92400e} #status.warn i{background:var(--warn)}
+  #status.bad{background:#fde8e8;color:#991b1b} #status.bad i{background:var(--bad)}
+  #micBtn.muted{background:#fde8e8;color:#991b1b;border-color:#f5b5b5}
+  .menu{position:absolute;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(20,30,50,.14);padding:6px;display:none}
+  .menu.open{display:block}
+  .menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;border-radius:6px}
+  .menu button:hover{background:#f1f4f8}
+
+  /* board */
+  #viewport{flex:1;overflow:auto;position:relative}
+  #stage{position:relative}
+  #page{position:absolute;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.12),0 6px 20px rgba(20,30,50,.08);
+    touch-action:none;user-select:none;-webkit-user-select:none;isolation:isolate;overflow:hidden}
+  #page.bg-grid{background-image:linear-gradient(to right,#dbe4ee 1px,transparent 1px),linear-gradient(to bottom,#dbe4ee 1px,transparent 1px)}
+  #page.bg-lines{background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#cdd7e3 calc(100% - 1px))}
+  #bgImg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+  #ink{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
+  #page.tool-pen,#page.tool-hl{cursor:crosshair} #page.tool-eraser{cursor:cell} #page.tool-hand{cursor:grab}
+  #cursor{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
+    background:rgba(239,68,68,.85);box-shadow:0 0 0 4px rgba(239,68,68,.25);pointer-events:none;display:none;z-index:5}
+
+  /* overlays & dialogs */
+  #overlay{position:fixed;inset:0;background:rgba(238,241,245,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(20,30,50,.12);padding:28px;max-width:520px;width:100%}
+  .card h1{margin:0 0 8px;font-size:24px}
+  .card p{margin:0 0 14px;color:var(--muted)}
+  .big{display:block;width:100%;height:52px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:18px;font-weight:600;margin-top:8px}
+  .big:hover{filter:brightness(1.07)}
+  .linkbox{display:flex;gap:6px;margin:6px 0 4px}
+  .linkbox input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:13px ui-monospace,Menlo,monospace;background:#f7f9fb}
+  .btn{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .btn:hover{background:#f1f4f8}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.danger{color:var(--bad)}
+  .warnbox{background:#fff4e0;border:1px solid #f6d49a;color:#7a3e05;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+  dialog{border:0;border-radius:16px;padding:0;max-width:560px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(20,30,50,.25)}
+  dialog::backdrop{background:rgba(20,30,50,.35)}
+  .dlg{padding:22px}
+  .dlg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .dlg-head h2{margin:0;font-size:20px}
+  .x{border:0;background:none;font-size:20px;width:36px;height:36px;border-radius:8px}
+  .x:hover{background:#f1f4f8}
+  .fld{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .fld input{display:block;width:100%;margin-top:4px;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;color:var(--text)}
+  .hint{font-size:13px;color:var(--muted);margin:4px 0 14px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  h3{font-size:15px;margin:20px 0 8px}
+  #lessonList{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  #lessonList li{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line)}
+  #lessonList li:last-child{border-bottom:0}
+  #lessonList .nm{flex:1;min-width:0}
+  #lessonList .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lessonList .nm small{color:var(--muted)}
+  #lessonList li.cur{background:#f3f7ff}
+  #lessonList .btn{height:34px;padding:0 10px}
+  details{margin-top:16px} summary{cursor:pointer;color:var(--muted)}
+  details .row{margin-top:10px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:10px 16px;border-radius:10px;
+    font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 32px)}
+  #toast.show{opacity:1}
+  .teacher-only{} body.student .teacher-only{display:none!important}
+  body.teacher .student-only{display:none!important}
+  @media (max-width:700px){ .tb .lbl{display:none} #bar{padding:4px 6px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <div class="grp">
+      <button class="tb on" data-tool="pen" title="Pix (P)"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span class="lbl">Pix</span></button>
+      <button class="tb teacher-only" data-tool="hl" title="Marker (M)"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span class="lbl">Marker</span></button>
+      <button class="tb" data-tool="eraser" title="Radieră (E)"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span class="lbl">Radieră</span></button>
+      <button class="tb teacher-only" data-tool="hand" title="Mută pagina (H)"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span class="lbl">Mută</span></button>
+    </div>
+    <div class="grp" id="colors"></div>
+    <div class="grp" id="sizes"></div>
+    <div class="grp">
+      <button class="tb" id="undoBtn" title="Anulează (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg><span class="lbl">Anulează</span></button>
+      <button class="tb teacher-only" id="clearBtn" title="Șterge tot de pe pagină"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="lbl">Golește</span></button>
+    </div>
+    <div class="grp">
+      <button class="tb teacher-only" id="prevBtn" title="Pagina anterioară">◀</button>
+      <span id="pageNum">1 / 1</span>
+      <button class="tb teacher-only" id="nextBtn" title="Pagina următoare">▶</button>
+      <button class="tb teacher-only" id="addPageBtn" title="Adaugă pagină"><span class="lbl" style="display:inline">+ Pagină</span></button>
+      <button class="tb teacher-only" id="delPageBtn" title="Elimină pagina curentă"><span class="lbl">Elimină pagina</span><span aria-hidden="true">✕</span></button>
+    </div>
+    <div class="grp teacher-only">
+      <button class="tb" id="importBtn" title="Adaugă un PDF sau o poză ca pagini noi"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg><span class="lbl">Adaugă PDF / poză</span></button>
+      <button class="tb" id="lessonsBtn" title="Lecții salvate"><svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span class="lbl">Lecții</span></button>
+    </div>
+    <div class="grp teacher-only">
+      <button class="tb" id="zoomOut" title="Micșorează">−</button>
+      <button class="tb" id="zoomFit" title="Toată pagina"><span id="zoomLbl">100%</span></button>
+      <button class="tb" id="zoomIn" title="Mărește">+</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="grp">
+      <span id="status"><i></i><span id="statusTxt">Se pornește…</span></span>
+      <button class="tb teacher-only" id="linkBtn" title="Linkul elevului"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="lbl">Link elev</span></button>
+      <button class="tb" id="micBtn" title="Pornește / oprește microfonul"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span class="lbl" id="micLbl">Microfon</span></button>
+    </div>
+  </div>
+  <div id="viewport">
+    <div id="stage">
+      <div id="page" class="tool-pen">
+        <img id="bgImg" alt="" hidden>
+        <canvas id="ink"></canvas>
+        <div id="cursor"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="menu" id="addMenu">
+  <button data-bg="grid">Pagină cu pătrățele</button>
+  <button data-bg="lines">Pagină cu linii</button>
+  <button data-bg="blank">Pagină albă</button>
+</div>
+
+<div id="overlay">
+  <div class="card teacher-only">
+    <h1>Tabla de meditații</h1>
+    <p>Trimite-i elevului linkul de mai jos. Linkul rămâne același la fiecare lecție, deci e suficient să i-l trimiți o singură dată.</p>
+    <div class="linkbox"><input id="startLink" readonly><button class="btn" data-copy="startLink">Copiază</button></div>
+    <div class="warnbox" id="secureWarn" hidden>Pagina nu e deschisă de pe un site securizat (https). Microfonul nu va funcționa până nu e pusă pe internet.</div>
+    <button class="big" id="startBtn">Pornește lecția</button>
+    <p style="margin-top:12px;font-size:13px">Când browserul întreabă de microfon, apasă <b>Permite</b>. Cu căști se aude cel mai bine.</p>
+  </div>
+  <div class="card student-only">
+    <h1>Bine ai venit la lecție! 👋</h1>
+    <p>Apasă butonul de mai jos. Dacă browserul întreabă de microfon, apasă <b>Permite</b>.</p>
+    <button class="big" id="joinBtn">Intră în lecție</button>
+  </div>
+</div>
+
+<dialog id="linkDlg">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head"><h2>Linkul elevului</h2><button class="x" value="close" aria-label="Închide">✕</button></div>
+    <p class="hint">Trimite-i acest link elevului (de exemplu pe WhatsApp). E același la fiecare lecție.</p>
+    <div class="linkbox"><input id="dlgLink" readonly><button type="button" class="btn primary" data-copy="dlgLink">Copiază</button></div>
+  </form>
+</dialog>
+
+<dialog id="lessonsDlg">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head"><h2>Lecții</h2><button class="x" value="close" aria-label="Închide">✕</button></div>
+    <label class="fld">Numele lecției curente<input id="lessonName" maxlength="80"></label>
+    <p class="hint">Lecția se salvează singură în acest browser, pe măsură ce scrii.</p>
+    <div class="row">
+      <button type="button" class="btn" id="newLessonBtn">+ Lecție nouă</button>
+      <button type="button" class="btn" id="pdfBtn">Descarcă lecția ca PDF</button>
+    </div>
+    <h3>Lecții salvate</h3>
+    <ul id="lessonList"></ul>
+    <details>
+      <summary>Copie de siguranță pe calculator</summary>
+      <p class="hint">Lecțiile salvate în browser se pot pierde dacă se șterge istoricul. Pentru lecțiile importante, salvează și o copie ca fișier.</p>
+      <div class="row">
+        <button type="button" class="btn" id="exportJsonBtn">Salvează copia lecției curente</button>
+        <button type="button" class="btn" id="importJsonBtn">Deschide o copie</button>
+      </div>
+    </details>
+  </form>
+</dialog>
+
+<input type="file" id="fileIn" accept="application/pdf,image/*" hidden>
+<input type="file" id="jsonIn" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+// ================= setup =================
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const JOIN_ID = params.get('elev');
+const IS_TEACHER = !JOIN_ID;
+document.body.classList.add(IS_TEACHER ? 'teacher' : 'student');
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const myId = uid();
+const PAGE_W = 1600;
+const COLORS = ['#1f2328', '#1d4ed8', '#dc2626', '#15803d', '#ea580c'];
+const HL_COLOR = '#fde047';
+const SIZES = { pen: [2.5, 4.5, 8], hl: [14, 22, 34], eraser: [16, 32, 64] };
+
+let tool = 'pen', color = COLORS[0], sizeIdx = 1;
+let state = { lessonId: uid(), name: '', pages: [], current: 0 };
+let images = {};             // imageId -> dataURL
+let scale = 1, pxScale = 1, zoom = 1, lastView = null;
+
+const viewport = $('#viewport'), stage = $('#stage'), pageEl = $('#page'),
+      canvas = $('#ink'), ctx = canvas.getContext('2d'), bgImg = $('#bgImg'), cursorEl = $('#cursor');
+
+function newPage(bg = 'grid', img = null, w = PAGE_W, h = 1000) {
+  return { id: uid(), w, h, bg, img, strokes: [] };
+}
+const curPage = () => state.pages[state.current];
+const findPage = id => state.pages.find(p => p.id === id);
+
+function defaultName() {
+  const d = new Date();
+  return 'Lecția din ' + d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }) +
+    ', ' + d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+}
+
+let toastT;
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+// ================= storage (IndexedDB) =================
+const DB = (() => {
+  let dbp;
+  function open() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('tabla-meditatii', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('lessons', { keyPath: 'id' }); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  async function tx(store, mode, fn) {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode); const r = fn(t.objectStore(store));
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+    });
+  }
+  return {
+    get: k => tx('kv', 'readonly', s => s.get(k)),
+    set: (k, v) => tx('kv', 'readwrite', s => s.put(v, k)),
+    all: () => tx('lessons', 'readonly', s => s.getAll()),
+    lesson: id => tx('lessons', 'readonly', s => s.get(id)),
+    put: l => tx('lessons', 'readwrite', s => s.put(l)),
+    del: id => tx('lessons', 'readwrite', s => s.delete(id)),
+  };
+})();
+
+function usedImageIds() { return [...new Set(state.pages.filter(p => p.img).map(p => p.img))]; }
+function hasContent() { return state.pages.some(p => p.strokes.length || p.img); }
+function snapshot() {
+  const imgs = {}; for (const id of usedImageIds()) if (images[id]) imgs[id] = images[id];
+  return { id: state.lessonId, name: state.name || defaultName(), date: Date.now(),
+           current: state.current, pages: JSON.parse(JSON.stringify(state.pages)), images: imgs };
+}
+let saveT = null;
+function markDirty() {
+  if (!IS_TEACHER) return;
+  clearTimeout(saveT); saveT = setTimeout(saveNow, 1500);
+}
+async function saveNow() {
+  clearTimeout(saveT); saveT = null;
+  if (!IS_TEACHER || !hasContent()) return;
+  try { await DB.put(snapshot()); await DB.set('currentId', state.lessonId); }
+  catch (e) { console.warn(e); toast('Atenție: lecția nu a putut fi salvată în browser.'); }
+}
+function loadLessonObj(l, keepId = true) {
+  state = { lessonId: keepId && l.id ? l.id : uid(), name: l.name || defaultName(),
+            pages: l.pages && l.pages.length ? l.pages : [newPage()], current: Math.min(l.current || 0, (l.pages || []).length - 1) };
+  if (state.current < 0) state.current = 0;
+  images = Object.assign({}, l.images || {});
+  remoteStrokes = {}; zoom = 1;
+  render(); sendPages(); sendView();
+}
+async function newLesson() {
+  await saveNow();
+  state = { lessonId: uid(), name: defaultName(), pages: [newPage('grid')], current: 0 };
+  images = {}; zoom = 1;
+  render(); sendPages(); sendView();
+  DB.set('currentId', state.lessonId).catch(() => {});
+}
+
+// ================= drawing =================
+function drawSegs(c, s, from) {
+  const P = s.pts, n = P.length / 3;
+  if (!n) return;
+  c.save();
+  if (s.tool === 'eraser') { c.globalCompositeOperation = 'destination-out'; c.strokeStyle = c.fillStyle = '#000'; }
+  else if (s.tool === 'hl') { c.globalCompositeOperation = 'darken'; c.strokeStyle = c.fillStyle = s.color; }
+  else { c.globalCompositeOperation = 'source-over'; c.strokeStyle = c.fillStyle = s.color; }
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const pressure = s.tool === 'pen';
+  const w = p => pressure ? s.size * (0.35 + 0.9 * p) : s.size;
+  if (n === 1 && from === 0) { c.beginPath(); c.arc(P[0], P[1], w(P[2]) / 2, 0, Math.PI * 2); c.fill(); }
+  for (let i = Math.max(1, from); i < n; i++) {
+    const j = i * 3;
+    c.beginPath(); c.lineWidth = w((P[j - 1] + P[j + 2]) / 2);
+    c.moveTo(P[j - 3], P[j - 2]); c.lineTo(P[j], P[j + 1]); c.stroke();
+  }
+  c.restore();
+}
+function redraw() {
+  const p = curPage(); if (!p) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(pxScale, 0, 0, pxScale, 0, 0);
+  for (const s of p.strokes) drawSegs(ctx, s, 0);
+}
+
+// ================= layout =================
+function computeScale(p) {
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  if (!IS_TEACHER && lastView && lastView.pg === p.id)
+    return Math.max(0.05, Math.min((vw - 12) / lastView.w, (vh - 12) / lastView.h));
+  const fit = Math.min((vw - 32) / p.w, (vh - 32) / p.h);
+  return Math.max(0.05, fit * zoom);
+}
+function layout() {
+  const p = curPage(); if (!p) return;
+  scale = computeScale(p);
+  const vw = viewport.clientWidth, vh = viewport.clientHeight, pad = IS_TEACHER ? 16 : 6;
+  const pw = p.w * scale, ph = p.h * scale;
+  const sw = Math.max(vw, pw + 2 * pad), sh = Math.max(vh, ph + 2 * pad);
+  stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
+  pageEl.style.left = (sw - pw) / 2 + 'px'; pageEl.style.top = (sh - ph) / 2 + 'px';
+  pageEl.style.width = pw + 'px'; pageEl.style.height = ph + 'px';
+  pageEl.className = 'tool-' + tool + (p.bg === 'grid' ? ' bg-grid' : p.bg === 'lines' ? ' bg-lines' : '');
+  const g = (p.bg === 'grid' ? 40 : 50) * scale;
+  pageEl.style.backgroundSize = p.bg === 'grid' ? `${g}px ${g}px` : `100% ${g}px`;
+  const dpr = window.devicePixelRatio || 1;
+  pxScale = Math.min(scale * dpr, Math.sqrt(12e6 / (p.w * p.h)));
+  const cw = Math.round(p.w * pxScale), ch = Math.round(p.h * pxScale);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  redraw();
+  $('#zoomLbl').textContent = Math.round(zoom * 100) + '%';
+}
+function applyBg() {
+  const p = curPage();
+  const want = p && p.bg === 'image' && images[p.img] ? p.img : '';
+  if (bgImg.dataset.id !== want) {
+    bgImg.dataset.id = want;
+    if (want) { bgImg.src = images[want]; bgImg.hidden = false; } else { bgImg.removeAttribute('src'); bgImg.hidden = true; }
+  }
+}
+function render() {
+  if (!state.pages.length) state.pages.push(newPage());
+  state.current = Math.max(0, Math.min(state.current, state.pages.length - 1));
+  applyBg(); layout();
+  $('#pageNum').textContent = `${state.current + 1} / ${state.pages.length}`;
+  cursorEl.style.display = 'none';
+  if (!IS_TEACHER) applyView();
+}
+new ResizeObserver(() => { layout(); if (IS_TEACHER) sendView(); else applyView(); }).observe(viewport);
+
+// teacher: tell the student what part of the page is visible
+let viewT = 0, viewTimer = null;
+function sendView() {
+  if (!IS_TEACHER || !isOpen()) return;
+  const now = performance.now();
+  if (now - viewT < 80) { clearTimeout(viewTimer); viewTimer = setTimeout(sendView, 90); return; }
+  viewT = now;
+  const p = curPage(), r = pageEl.getBoundingClientRect(), v = viewport.getBoundingClientRect();
+  const x0 = Math.max(0, (v.left - r.left) / scale), y0 = Math.max(0, (v.top - r.top) / scale);
+  const x1 = Math.min(p.w, (v.right - r.left) / scale), y1 = Math.min(p.h, (v.bottom - r.top) / scale);
+  send({ t: 'view', pg: p.id, x: x0, y: y0, w: Math.max(50, x1 - x0), h: Math.max(50, y1 - y0) });
+}
+viewport.addEventListener('scroll', () => { if (IS_TEACHER) sendView(); });
+
+// student: follow the teacher's view
+function applyView() {
+  const p = curPage(); if (!p || !lastView || lastView.pg !== p.id) return;
+  const want = computeScale(p);
+  if (Math.abs(want - scale) / scale > 0.005) layout();
+  const left = parseFloat(pageEl.style.left), top = parseFloat(pageEl.style.top);
+  viewport.scrollLeft = left + (lastView.x + lastView.w / 2) * scale - viewport.clientWidth / 2;
+  viewport.scrollTop = top + (lastView.y + lastView.h / 2) * scale - viewport.clientHeight / 2;
+}
+
+// ================= input =================
+let drawing = null, pan = null, penSeen = 0;
+function startPan(e) {
+  e.preventDefault(); pageEl.setPointerCapture(e.pointerId);
+  pan = { x: e.clientX, y: e.clientY, sl: viewport.scrollLeft, st: viewport.scrollTop, pid: e.pointerId };
+}
+function addPt(e) {
+  const d = drawing, r = d.rect, P = d.s.pts;
+  const x = Math.round((e.clientX - r.left) / scale * 10) / 10;
+  const y = Math.round((e.clientY - r.top) / scale * 10) / 10;
+  let pr = e.pointerType === 'pen' ? (e.pressure || 0) : 0.5;
+  if (e.pointerType === 'pen' && pr < 0.05) pr = 0.05;
+  const n = P.length;
+  if (n >= 3) { const dx = x - P[n - 3], dy = y - P[n - 2]; if (dx * dx + dy * dy < 0.36) return; }
+  P.push(x, y, Math.round(pr * 100) / 100);
+}
+pageEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen') penSeen = Date.now();
+  if (e.pointerType === 'touch' && Date.now() - penSeen < 4000) return; // palm rejection
+  if (drawing || pan) return;
+  if ((tool === 'hand' && IS_TEACHER) || e.button === 1 || (e.pointerType === 'mouse' && e.button === 2)) { startPan(e); return; }
+  const penEraser = e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32));
+  if (e.button !== 0 && !penEraser) return;
+  e.preventDefault();
+  pageEl.setPointerCapture(e.pointerId);
+  const t = penEraser ? 'eraser' : (tool === 'hand' ? 'pen' : tool);
+  const p = curPage();
+  const s = { id: uid(), a: myId, tool: t, color: t === 'hl' ? HL_COLOR : color, size: SIZES[t][sizeIdx], pts: [] };
+  p.strokes.push(s);
+  drawing = { s, p, rect: pageEl.getBoundingClientRect(), sent: 0, pid: e.pointerId };
+  addPt(e); drawSegs(ctx, s, 0);
+  send({ t: 's0', pg: p.id, id: s.id, a: s.a, tool: s.tool, color: s.color, size: s.size, pts: s.pts.slice() });
+  drawing.sent = s.pts.length;
+  cursorOff();
+});
+pageEl.addEventListener('pointermove', e => {
+  if (pan && e.pointerId === pan.pid) {
+    viewport.scrollLeft = pan.sl - (e.clientX - pan.x); viewport.scrollTop = pan.st - (e.clientY - pan.y); return;
+  }
+  if (drawing && e.pointerId === drawing.pid) {
+    const before = drawing.s.pts.length / 3;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const ev of (evs.length ? evs : [e])) addPt(ev);
+    if (drawing.p === curPage()) drawSegs(ctx, drawing.s, before);
+    scheduleFlush(); return;
+  }
+  if (IS_TEACHER && e.pointerType !== 'touch') sendCursor(e);
+});
+function endPointer(e) {
+  if (pan && e.pointerId === pan.pid) { pan = null; return; }
+  if (!drawing || e.pointerId !== drawing.pid) return;
+  flush(); send({ t: 's2', id: drawing.s.id });
+  drawing = null; markDirty();
+}
+pageEl.addEventListener('pointerup', endPointer);
+pageEl.addEventListener('pointercancel', endPointer);
+pageEl.addEventListener('pointerleave', () => { if (IS_TEACHER && !drawing) cursorOff(); });
+pageEl.addEventListener('contextmenu', e => e.preventDefault());
+
+let flushT = null;
+function scheduleFlush() { if (!flushT) flushT = setTimeout(flush, 30); }
+function flush() {
+  clearTimeout(flushT); flushT = null;
+  if (!drawing) return;
+  const P = drawing.s.pts;
+  if (P.length > drawing.sent) { send({ t: 's1', id: drawing.s.id, pts: P.slice(drawing.sent) }); drawing.sent = P.length; }
+}
+let curT = 0, curShown = false;
+function sendCursor(e) {
+  const now = performance.now(); if (now - curT < 40) return; curT = now;
+  const r = pageEl.getBoundingClientRect();
+  send({ t: 'cur', pg: curPage().id, x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }); curShown = true;
+}
+function cursorOff() { if (curShown) { send({ t: 'curoff' }); curShown = false; } }
+
+viewport.addEventListener('wheel', e => {
+  if (!IS_TEACHER || !(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+}, { passive: false });
+function setZoom(z) {
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  const left = parseFloat(pageEl.style.left), top = parseFloat(pageEl.style.top);
+  const cx = (viewport.scrollLeft + vw / 2 - left) / scale, cy = (viewport.scrollTop + vh / 2 - top) / scale;
+  zoom = Math.max(0.5, Math.min(5, z)); layout();
+  viewport.scrollLeft = parseFloat(pageEl.style.left) + cx * scale - vw / 2;
+  viewport.scrollTop = parseFloat(pageEl.style.top) + cy * scale - vh / 2;
+  sendView();
+}
+
+function undo() {
+  const p = curPage();
+  for (let i = p.strokes.length - 1; i >= 0; i--) {
+    const s = p.strokes[i];
+    if (s.a === myId && (!drawing || drawing.s !== s)) {
+      p.strokes.splice(i, 1); redraw(); send({ t: 'undo', pg: p.id, id: s.id }); markDirty(); return;
+    }
+  }
+}
+
+// ================= toolbar =================
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  pageEl.classList.remove('tool-pen', 'tool-hl', 'tool-eraser', 'tool-hand'); pageEl.classList.add('tool-' + t);
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+COLORS.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'sw' + (i === 0 ? ' on' : ''); b.style.background = c; b.title = 'Culoare';
+  b.onclick = () => { color = c; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); if (tool !== 'pen') setTool('pen'); };
+  $('#colors').appendChild(b);
+});
+[7, 11, 16].forEach((d, i) => {
+  const b = document.createElement('button'); b.className = 'sz' + (i === sizeIdx ? ' on' : ''); b.title = ['Subțire', 'Mediu', 'Gros'][i];
+  b.innerHTML = `<i style="width:${d}px;height:${d}px"></i>`;
+  b.onclick = () => { sizeIdx = i; document.querySelectorAll('.sz').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#sizes').appendChild(b);
+});
+$('#undoBtn').onclick = undo;
+$('#clearBtn').onclick = () => {
+  const p = curPage(); if (!p.strokes.length) return;
+  if (!confirm('Ștergi tot ce e scris pe această pagină?')) return;
+  p.strokes = []; redraw(); send({ t: 'clear', pg: p.id }); markDirty();
+};
+function goto(i) {
+  if (i < 0 || i >= state.pages.length || i === state.current) return;
+  state.current = i; zoom = 1; render(); viewport.scrollTop = 0;
+  send({ t: 'goto', i }); sendView(); markDirty();
+}
+$('#prevBtn').onclick = () => goto(state.current - 1);
+$('#nextBtn').onclick = () => goto(state.current + 1);
+const addMenu = $('#addMenu');
+$('#addPageBtn').onclick = e => {
+  e.stopPropagation();
+  const r = e.currentTarget.getBoundingClientRect();
+  addMenu.style.left = Math.min(r.left, innerWidth - 220) + 'px'; addMenu.style.top = r.bottom + 4 + 'px';
+  addMenu.classList.toggle('open');
+};
+document.addEventListener('click', () => addMenu.classList.remove('open'));
+addMenu.querySelectorAll('button').forEach(b => b.onclick = () => {
+  state.pages.splice(state.current + 1, 0, newPage(b.dataset.bg));
+  state.current++; zoom = 1; render(); sendPages(); sendView(); markDirty();
+});
+$('#delPageBtn').onclick = () => {
+  const p = curPage();
+  if ((p.strokes.length || p.img) && !confirm('Elimini această pagină cu tot ce e pe ea?')) return;
+  if (state.pages.length === 1) { state.pages = [newPage()]; }
+  else { state.pages.splice(state.current, 1); state.current = Math.min(state.current, state.pages.length - 1); }
+  zoom = 1; render(); sendPages(); sendView(); markDirty();
+};
+$('#zoomIn').onclick = () => setZoom(zoom * 1.25);
+$('#zoomOut').onclick = () => setZoom(zoom / 1.25);
+$('#zoomFit').onclick = () => setZoom(1);
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'p') setTool('pen'); else if (k === 'e') setTool('eraser');
+  else if (IS_TEACHER && k === 'm') setTool('hl'); else if (IS_TEACHER && k === 'h') setTool('hand');
+  else if (IS_TEACHER && (e.key === 'PageDown')) goto(state.current + 1);
+  else if (IS_TEACHER && (e.key === 'PageUp')) goto(state.current - 1);
+});
+
+// ================= import PDF / images =================
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+$('#importBtn').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const pages = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? await pdfToPages(f) : [await imageToPage(f)];
+    insertPages(pages);
+    toast(pages.length === 1 ? 'Am adăugat o pagină.' : `Am adăugat ${pages.length} pagini.`);
+  } catch (err) { console.error(err); toast('Fișierul nu a putut fi deschis.'); }
+};
+function insertPages(pages) {
+  const p = curPage();
+  const replaceEmpty = state.pages.length === 1 && !p.strokes.length && !p.img;
+  if (replaceEmpty) { state.pages = pages; state.current = 0; }
+  else { state.pages.splice(state.current + 1, 0, ...pages); state.current++; }
+  zoom = 1; render(); viewport.scrollTop = 0; sendPages(); sendView(); markDirty();
+}
+async function pdfToPages(file) {
+  if (!window.pdfjsLib) throw new Error('pdf.js lipsește');
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    toast(`Se încarcă pagina ${i} din ${pdf.numPages}…`, 60000);
+    const pg = await pdf.getPage(i);
+    const vp0 = pg.getViewport({ scale: 1 });
+    const vp = pg.getViewport({ scale: PAGE_W / vp0.width });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: cx, viewport: vp }).promise;
+    const id = uid(); images[id] = c.toDataURL('image/jpeg', 0.85);
+    out.push(newPage('image', id, PAGE_W, Math.round(PAGE_W * vp0.height / vp0.width)));
+  }
+  return out;
+}
+function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
+async function imageToPage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await loadImg(url);
+    const w = Math.min(PAGE_W, im.naturalWidth), h = Math.round(w * im.naturalHeight / im.naturalWidth);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+    const id = uid(); images[id] = c.toDataURL('image/jpeg', 0.88);
+    return newPage('image', id, PAGE_W, Math.round(PAGE_W * im.naturalHeight / im.naturalWidth));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// ================= export =================
+function safeName(n) { return (n || 'lectie').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80); }
+function drawPattern(c, p) {
+  c.fillStyle = '#fff'; c.fillRect(0, 0, p.w, p.h);
+  if (p.bg === 'grid' || p.bg === 'lines') {
+    const step = p.bg === 'grid' ? 40 : 50;
+    c.strokeStyle = p.bg === 'grid' ? '#dbe4ee' : '#cdd7e3'; c.lineWidth = 1.5; c.beginPath();
+    for (let y = step; y < p.h; y += step) { c.moveTo(0, y); c.lineTo(p.w, y); }
+    if (p.bg === 'grid') for (let x = step; x < p.w; x += step) { c.moveTo(x, 0); c.lineTo(x, p.h); }
+    c.stroke();
+  }
+}
+async function exportPdf() {
+  if (!window.jspdf) { toast('Nu s-a putut încărca generatorul de PDF (verifică internetul).'); return; }
+  toast('Se pregătește PDF-ul…', 60000);
+  const { jsPDF } = window.jspdf; const K = 595 / PAGE_W; let doc = null;
+  for (const p of state.pages) {
+    const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; const cx = c.getContext('2d');
+    drawPattern(cx, p);
+    if (p.bg === 'image' && images[p.img]) cx.drawImage(await loadImg(images[p.img]), 0, 0, p.w, p.h);
+    const ink = document.createElement('canvas'); ink.width = p.w; ink.height = p.h; const ic = ink.getContext('2d');
+    for (const s of p.strokes) drawSegs(ic, s, 0);
+    cx.globalCompositeOperation = 'multiply'; cx.drawImage(ink, 0, 0);
+    const W = p.w * K, H = p.h * K, o = W > H ? 'l' : 'p';
+    if (!doc) doc = new jsPDF({ orientation: o, unit: 'pt', format: [W, H] }); else doc.addPage([W, H], o);
+    doc.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, W, H);
+  }
+  doc.save(safeName(state.name) + '.pdf');
+  toast('PDF-ul a fost descărcat.');
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ================= lessons dialog =================
+const lessonsDlg = $('#lessonsDlg');
+$('#lessonsBtn').onclick = async () => { $('#lessonName').value = state.name; await refreshLessons(); lessonsDlg.showModal(); };
+$('#lessonName').oninput = e => { state.name = e.target.value; markDirty(); };
+$('#newLessonBtn').onclick = async () => { await newLesson(); lessonsDlg.close(); toast('Lecție nouă.'); };
+$('#pdfBtn').onclick = () => exportPdf();
+$('#exportJsonBtn').onclick = () => {
+  const data = Object.assign({ app: 'tabla-meditatii', v: 1 }, snapshot());
+  download(new Blob([JSON.stringify(data)], { type: 'application/json' }), safeName(state.name) + '.json');
+};
+$('#importJsonBtn').onclick = () => $('#jsonIn').click();
+$('#jsonIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const l = JSON.parse(await f.text());
+    if (!l.pages) throw new Error('format');
+    await saveNow(); loadLessonObj(l, false); await saveNow(); lessonsDlg.close(); toast('Lecția a fost deschisă.');
+  } catch { toast('Fișierul nu e o copie de lecție validă.'); }
+};
+async function refreshLessons() {
+  const ul = $('#lessonList'); ul.innerHTML = '';
+  let list = [];
+  try { list = await DB.all(); } catch {}
+  list.sort((a, b) => b.date - a.date);
+  if (!list.length) { ul.innerHTML = '<li><span class="nm"><small>Încă nu ai lecții salvate.</small></span></li>'; return; }
+  for (const l of list) {
+    const li = document.createElement('li'); if (l.id === state.lessonId) li.className = 'cur';
+    const d = new Date(l.date).toLocaleString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    li.innerHTML = `<span class="nm"><b></b><small>${l.pages.length} pag. · ${d}${l.id === state.lessonId ? ' · deschisă acum' : ''}</small></span>`;
+    li.querySelector('b').textContent = l.name;
+    if (l.id !== state.lessonId) {
+      const o = document.createElement('button'); o.type = 'button'; o.className = 'btn'; o.textContent = 'Deschide';
+      o.onclick = async () => { await saveNow(); const full = await DB.lesson(l.id); loadLessonObj(full); await DB.set('currentId', l.id); lessonsDlg.close(); };
+      li.appendChild(o);
+    }
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Șterge';
+    del.onclick = async () => {
+      if (!confirm(`Ștergi definitiv lecția „${l.name}”?`)) return;
+      await DB.del(l.id);
+      if (l.id === state.lessonId) { state.lessonId = uid(); }
+      refreshLessons();
+    };
+    li.appendChild(del); ul.appendChild(li);
+  }
+}
+
+// ================= networking (PeerJS / WebRTC) =================
+let peer = null, conn = null, call = null, micStream = null, muted = false, sentImgs = new Set(), remoteStrokes = {};
+const remoteAudio = document.createElement('audio'); remoteAudio.autoplay = true; remoteAudio.playsInline = true; document.body.appendChild(remoteAudio);
+const isOpen = () => conn && conn.open;
+function send(m) { if (isOpen()) { try { conn.send(m); } catch (e) { console.warn('send failed', e); } } }
+
+function setStatus(kind, txt) { const s = $('#status'); s.className = kind || ''; $('#statusTxt').textContent = txt; }
+function roomId() {
+  let id = lsGet('tabla-room');
+  if (!id) { id = 'tabla-medit-' + uid() + uid().slice(0, 4); lsSet('tabla-room', id); }
+  return id;
+}
+function studentLink() { return location.origin + location.pathname + '?elev=' + encodeURIComponent(roomId()); }
+
+async function getMic() {
+  if (micStream) return micStream;
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    console.warn('mic', e);
+    toast('Microfonul nu a putut fi pornit. Verifică permisiunea din browser.', 5000);
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    micStream = ac.createMediaStreamDestination().stream; micStream._silent = true;
+    $('#micBtn').classList.add('muted'); $('#micLbl').textContent = 'Fără microfon';
+  }
+  micStream.getAudioTracks().forEach(t => t.enabled = !muted);
+  return micStream;
+}
+$('#micBtn').onclick = () => {
+  if (!micStream || micStream._silent) { toast('Microfonul nu e disponibil. Verifică permisiunea din browser și reîncarcă pagina.', 4000); return; }
+  muted = !muted; micStream.getAudioTracks().forEach(t => t.enabled = !muted);
+  $('#micBtn').classList.toggle('muted', muted); $('#micLbl').textContent = muted ? 'Mut' : 'Microfon';
+};
+function playRemote(stream) {
+  remoteAudio.srcObject = stream;
+  remoteAudio.play().catch(() => toast('Apasă oriunde pe pagină ca să pornești sunetul.', 5000));
+}
+document.addEventListener('pointerdown', () => { if (remoteAudio.srcObject && remoteAudio.paused) remoteAudio.play().catch(() => {}); });
+
+function handle(m) {
+  switch (m.t) {
+    case 'img':
+      images[m.id] = m.data; if (curPage() && curPage().img === m.id) applyBg(); break;
+    case 'pages':
+      if (IS_TEACHER) return;
+      state.pages = m.pages; state.current = m.current; remoteStrokes = {}; render(); break;
+    case 'goto':
+      if (IS_TEACHER) return;
+      state.current = m.i; render(); break;
+    case 'view':
+      if (IS_TEACHER) return;
+      lastView = m; applyView(); break;
+    case 's0': {
+      const p = findPage(m.pg); if (!p) return;
+      const s = { id: m.id, a: m.a, tool: m.tool, color: m.color, size: m.size, pts: m.pts };
+      p.strokes.push(s); remoteStrokes[m.id] = { s, p };
+      if (p === curPage()) drawSegs(ctx, s, 0);
+      break;
+    }
+    case 's1': {
+      const r = remoteStrokes[m.id]; if (!r) return;
+      const before = r.s.pts.length / 3; r.s.pts.push(...m.pts);
+      if (r.p === curPage()) drawSegs(ctx, r.s, before);
+      break;
+    }
+    case 's2': delete remoteStrokes[m.id]; markDirty(); break;
+    case 'undo': {
+      const p = findPage(m.pg); if (!p) return;
+      const i = p.strokes.findIndex(s => s.id === m.id);
+      if (i >= 0) { p.strokes.splice(i, 1); if (p === curPage()) redraw(); markDirty(); }
+      break;
+    }
+    case 'clear': {
+      if (IS_TEACHER) return;
+      const p = findPage(m.pg); if (p) { p.strokes = []; if (p === curPage()) redraw(); }
+      break;
+    }
+    case 'cur': {
+      if (IS_TEACHER || m.pg !== curPage().id) return;
+      cursorEl.style.display = 'block';
+      cursorEl.style.transform = `translate(${m.x * scale}px,${m.y * scale}px)`;
+      clearTimeout(handle.ct); handle.ct = setTimeout(() => cursorEl.style.display = 'none', 2500);
+      break;
+    }
+    case 'curoff': cursorEl.style.display = 'none'; break;
+  }
+}
+function sendPages() {
+  if (!IS_TEACHER || !isOpen()) return;
+  for (const id of usedImageIds()) if (!sentImgs.has(id) && images[id]) { send({ t: 'img', id, data: images[id] }); sentImgs.add(id); }
+  send({ t: 'pages', pages: state.pages, current: state.current });
+}
+
+// ---- teacher side ----
+let idRetries = 0;
+function startTeacher() {
+  setStatus('warn', 'Se conectează…');
+  peer = new Peer(roomId(), { debug: 1 });
+  peer.on('open', () => { idRetries = 0; if (!isOpen()) setStatus('', 'Elevul nu e conectat'); });
+  peer.on('connection', c => {
+    if (conn) { try { conn.close(); } catch {} }
+    conn = c;
+    c.on('open', () => {
+      sentImgs = new Set(); remoteStrokes = {};
+      setStatus('ok', 'Elev conectat'); toast('Elevul s-a conectat.');
+      sendPages(); viewT = 0; sendView();
+    });
+    c.on('data', handle);
+    c.on('close', () => {
+      if (conn !== c) return;
+      conn = null; setStatus('', 'Elevul nu e conectat');
+      if (call) { try { call.close(); } catch {} call = null; }
+    });
+  });
+  peer.on('call', async c => {
+    if (call) { try { call.close(); } catch {} }
+    call = c; c.answer(await getMic());
+    c.on('stream', playRemote);
+  });
+  peer.on('disconnected', () => { setStatus('warn', 'Se reconectează…'); setTimeout(() => { if (peer && !peer.destroyed) peer.reconnect(); }, 2000); });
+  peer.on('error', err => {
+    console.warn('peer error', err.type, err);
+    if (err.type === 'unavailable-id') {
+      // the server may still remember us from a page reload: retry a few times
+      peer.destroy();
+      if (++idRetries <= 8) { setStatus('warn', 'Se conectează…'); setTimeout(startTeacher, 3000); }
+      else setStatus('bad', 'Tabla e deja deschisă în altă fereastră');
+    } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
+      setStatus('bad', 'Fără conexiune la internet');
+      setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 4000);
+    } else if (err.type === 'browser-incompatible') {
+      setStatus('bad', 'Browser incompatibil');
+    }
+  });
+}
+
+// ---- student side ----
+let retryT = null;
+function scheduleRetry(ms = 3000) { clearTimeout(retryT); retryT = setTimeout(connectToTeacher, ms); }
+function connectToTeacher() {
+  if (!peer || peer.destroyed) return;
+  if (peer.disconnected) { peer.reconnect(); scheduleRetry(); return; }
+  if (isOpen()) return;
+  const c = peer.connect(JOIN_ID, { reliable: true });
+  c.on('open', async () => {
+    clearTimeout(retryT);
+    conn = c; setStatus('ok', 'Conectat la lecție');
+    if (call) { try { call.close(); } catch {} }
+    call = peer.call(JOIN_ID, await getMic());
+    call.on('stream', playRemote);
+  });
+  c.on('data', handle);
+  c.on('close', () => {
+    if (conn !== c) return;
+    conn = null; setStatus('warn', 'Conexiunea s-a pierdut. Se reconectează…');
+    if (call) { try { call.close(); } catch {} call = null; }
+    scheduleRetry(2000);
+  });
+  c.on('error', () => scheduleRetry());
+  scheduleRetry(8000); // safety net if nothing happens
+}
+function startStudent() {
+  setStatus('warn', 'Se conectează…');
+  peer = new Peer({ debug: 1 });
+  peer.on('open', connectToTeacher);
+  peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 2000));
+  peer.on('error', err => {
+    console.warn('peer error', err.type, err);
+    if (err.type === 'peer-unavailable') { setStatus('warn', 'Așteptăm profesorul să deschidă tabla…'); scheduleRetry(3000); }
+    else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') { setStatus('bad', 'Fără conexiune la internet'); scheduleRetry(4000); }
+  });
+}
+
+// ================= start =================
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const inp = document.getElementById(b.dataset.copy);
+  try { await navigator.clipboard.writeText(inp.value); toast('Linkul a fost copiat.'); }
+  catch { inp.select(); document.execCommand('copy'); toast('Linkul a fost copiat.'); }
+});
+$('#linkBtn').onclick = () => { $('#dlgLink').value = studentLink(); $('#linkDlg').showModal(); };
+window.addEventListener('beforeunload', () => { if (saveT) saveNow(); });
+
+if (!window.Peer) setStatus('bad', 'Nu s-a putut încărca (verifică internetul)');
+
+if (IS_TEACHER) {
+  $('#startLink').value = studentLink();
+  $('#secureWarn').hidden = window.isSecureContext;
+  // restore last lesson
+  (async () => {
+    try {
+      const id = await DB.get('currentId');
+      const l = id && await DB.lesson(id);
+      if (l) { loadLessonObj(l); return; }
+    } catch (e) { console.warn(e); }
+    state.name = defaultName(); render();
+  })();
+  render();
+  if (window.Peer) startTeacher();
+  $('#startBtn').onclick = async () => { $('#overlay').remove(); await getMic(); };
+} else {
+  state.pages = [newPage('blank')]; render();
+  setStatus('warn', 'Apasă „Intră în lecție”');
+  $('#joinBtn').onclick = async () => {
+    $('#overlay').remove();
+    await getMic();
+    if (window.Peer) startStudent();
+  };
+}
+})();
+</script>
+</body>
+</html>
