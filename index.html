@@ -55,7 +55,8 @@
   #page.bg-grid{background-image:linear-gradient(to right,#dbe4ee 1px,transparent 1px),linear-gradient(to bottom,#dbe4ee 1px,transparent 1px)}
   #page.bg-lines{background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#cdd7e3 calc(100% - 1px))}
   #bgImg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
-  #ink{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
+  #ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #page.blend #ink{mix-blend-mode:multiply} /* only needed over images, and costly while video plays */
   #page.tool-pen,#page.tool-hl,#page.tool-shape{cursor:crosshair} #page.tool-eraser{cursor:cell} #page.tool-hand{cursor:grab} #page.tool-select{cursor:default}
   #items{position:absolute;inset:0;pointer-events:none}
   #items img{position:absolute;-webkit-user-drag:none;user-select:none;box-shadow:0 0 0 1px rgba(20,30,50,.12)}
@@ -71,7 +72,7 @@
 
   /* video */
   #vid{position:fixed;right:16px;bottom:16px;width:320px;background:#111827;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);
-    z-index:40;overflow:hidden;color:#fff;display:none}
+    z-index:40;overflow:hidden;color:#fff;display:none;contain:layout paint;transform:translateZ(0)}
   #vid.show{display:block}
   #vidHead{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:move;font-size:13px;user-select:none;touch-action:none}
   #vidHead span{flex:1}
@@ -455,7 +456,7 @@ function layout() {
   stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
   pageEl.style.left = (sw - pw) / 2 + 'px'; pageEl.style.top = (sh - ph) / 2 + 'px';
   pageEl.style.width = pw + 'px'; pageEl.style.height = ph + 'px';
-  pageEl.className = 'tool-' + tool + (p.bg === 'grid' ? ' bg-grid' : p.bg === 'lines' ? ' bg-lines' : '');
+  pageEl.className = 'tool-' + tool + (p.bg === 'grid' ? ' bg-grid' : p.bg === 'lines' ? ' bg-lines' : '') + (needsBlend(p) ? ' blend' : '');
   const g = (p.bg === 'grid' ? 40 : 50) * scale;
   pageEl.style.backgroundSize = p.bg === 'grid' ? `${g}px ${g}px` : `100% ${g}px`;
   const dpr = window.devicePixelRatio || 1;
@@ -472,9 +473,11 @@ function posItem(el, it, p) {
   el.style.left = it.x / p.w * 100 + '%'; el.style.top = it.y / p.h * 100 + '%';
   el.style.width = it.w / p.w * 100 + '%'; el.style.height = it.h / p.h * 100 + '%';
 }
+const needsBlend = p => p.bg === 'image' || (p.items && p.items.length > 0);
 function renderItems() {
   const p = curPage(); itemsEl.innerHTML = '';
   if (!p) return;
+  pageEl.classList.toggle('blend', needsBlend(p));
   for (const it of p.items) {
     const im = document.createElement('img');
     im.dataset.id = it.id; im.dataset.img = it.img; im.draggable = false; im.alt = '';
@@ -993,7 +996,8 @@ async function getMic() {
   if (micStream) return micStream;
   const md = navigator.mediaDevices;
   const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-  const video = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 24 }, facingMode: 'user' };
+  // small and slow on purpose: enough to see the student, light on the network and the CPU
+  const video = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 15 }, facingMode: 'user' };
   try {
     if (!md) throw new Error('no mediaDevices');
     micStream = await md.getUserMedia({ audio, video });
@@ -1028,6 +1032,21 @@ $('#camBtn').onclick = () => {
   $('#camBtn').classList.toggle('muted', camOff); $('#camLbl').textContent = camOff ? 'Cameră oprită' : 'Cameră';
   sendCam();
 };
+// limit the video we send so the drawing data always has room on the connection
+function capVideo(c) {
+  const pc = c && c.peerConnection; if (!pc || !pc.getSenders) return;
+  for (const sender of pc.getSenders()) {
+    if (!sender.track || sender.track.kind !== 'video' || !sender.getParameters) continue;
+    try {
+      const p = sender.getParameters();
+      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 250000;   // ~250 kbps
+      p.encodings[0].maxFramerate = 15;
+      p.degradationPreference = 'maintain-framerate';
+      sender.setParameters(p).catch(e => console.warn('setParameters', e));
+    } catch (e) { console.warn('capVideo', e); }
+  }
+}
 function sendCam() { send({ t: 'cam', on: !camOff && !!(micStream && micStream.getVideoTracks().length) }); }
 function playRemote(stream) {
   remoteVid.srcObject = stream; updateVidMsg();
@@ -1192,16 +1211,18 @@ function startTeacher() {
   peer.on('call', async c => {
     if (call) { try { call.close(); } catch {} }
     call = c; c.answer(await getMic());
-    c.on('stream', playRemote);
+    c.on('stream', s => { playRemote(s); capVideo(c); });
   });
   peer.on('disconnected', () => { setStatus('warn', 'Se reconectează…'); setTimeout(() => { if (peer && !peer.destroyed) peer.reconnect(); }, 2000); });
   peer.on('error', err => {
     console.warn('peer error', err.type, err);
     if (err.type === 'unavailable-id') {
       // the server may still remember us from a page reload: retry a few times
+      // (after a reload the server can hold the old connection for up to ~1 minute): keep retrying
       peer.destroy();
-      if (++idRetries <= 8) { setStatus('warn', 'Se conectează…'); setTimeout(startTeacher, 3000); }
-      else setStatus('bad', 'Tabla e deja deschisă în altă fereastră');
+      ++idRetries;
+      setStatus('warn', idRetries <= 6 ? 'Se conectează…' : 'Se conectează… (dacă tabla e deschisă și în altă fereastră, închide-o)');
+      setTimeout(startTeacher, 4000);
     } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
       setStatus('bad', 'Fără conexiune la internet');
       setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 4000);
@@ -1224,7 +1245,8 @@ function connectToTeacher() {
     conn = c; setStatus('ok', 'Conectat la lecție');
     if (call) { try { call.close(); } catch {} }
     call = peer.call(JOIN_ID, await getMic());
-    call.on('stream', playRemote);
+    const myCall = call;
+    call.on('stream', s => { playRemote(s); capVideo(myCall); });
     sendCam();
   });
   c.on('data', handle);
