@@ -41,7 +41,7 @@
   #status.ok{background:#e7f6ec;color:#166534} #status.ok i{background:var(--ok)}
   #status.warn{background:#fff4e0;color:#92400e} #status.warn i{background:var(--warn)}
   #status.bad{background:#fde8e8;color:#991b1b} #status.bad i{background:var(--bad)}
-  #micBtn.muted{background:#fde8e8;color:#991b1b;border-color:#f5b5b5}
+  #micBtn.muted,#camBtn.muted{background:#fde8e8;color:#991b1b;border-color:#f5b5b5}
   .menu{position:absolute;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(20,30,50,.14);padding:6px;display:none}
   .menu.open{display:block}
   .menu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;border-radius:6px}
@@ -56,7 +56,33 @@
   #page.bg-lines{background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#cdd7e3 calc(100% - 1px))}
   #bgImg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
   #ink{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none}
-  #page.tool-pen,#page.tool-hl{cursor:crosshair} #page.tool-eraser{cursor:cell} #page.tool-hand{cursor:grab}
+  #page.tool-pen,#page.tool-hl,#page.tool-shape{cursor:crosshair} #page.tool-eraser{cursor:cell} #page.tool-hand{cursor:grab} #page.tool-select{cursor:default}
+  #items{position:absolute;inset:0;pointer-events:none}
+  #items img{position:absolute;-webkit-user-drag:none;user-select:none;box-shadow:0 0 0 1px rgba(20,30,50,.12)}
+  #sel{position:absolute;border:2px solid var(--accent);pointer-events:none;display:none;z-index:4}
+  #sel i{position:absolute;width:16px;height:16px;background:#fff;border:2px solid var(--accent);border-radius:4px}
+  #sel i:nth-child(1){left:-9px;top:-9px} #sel i:nth-child(2){right:-9px;top:-9px}
+  #sel i:nth-child(3){left:-9px;bottom:-9px} #sel i:nth-child(4){right:-9px;bottom:-9px}
+  #selBar{position:absolute;display:none;z-index:6}
+  #selBar .btn{height:34px;box-shadow:0 2px 8px rgba(20,30,50,.15)}
+  .menu .ic{display:inline-flex;align-items:center;gap:10px}
+  .menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .menu .note{font-size:12px;color:var(--muted);padding:6px 12px 4px;max-width:220px}
+
+  /* video */
+  #vid{position:fixed;right:16px;bottom:16px;width:320px;background:#111827;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);
+    z-index:40;overflow:hidden;color:#fff;display:none}
+  #vid.show{display:block}
+  #vidHead{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:move;font-size:13px;user-select:none;touch-action:none}
+  #vidHead span{flex:1}
+  #vidHead button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:6px;width:30px;height:26px}
+  #vidHead button:hover{background:rgba(255,255,255,.25)}
+  #vidBody{position:relative;aspect-ratio:4/3;background:#000}
+  #remoteVid{width:100%;height:100%;object-fit:cover;display:block}
+  #selfVid{position:absolute;right:6px;bottom:6px;width:30%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;
+    border:2px solid rgba(255,255,255,.7);transform:scaleX(-1);background:#222}
+  #vidMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#cbd5e1;font-size:14px;background:#111827}
+  #vid.min #vidBody{display:none}
   #cursor{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;
     background:rgba(239,68,68,.85);box-shadow:0 0 0 4px rgba(239,68,68,.25);pointer-events:none;display:none;z-index:5}
 
@@ -112,6 +138,8 @@
       <button class="tb teacher-only" data-tool="hl" title="Marker (M)"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span class="lbl">Marker</span></button>
       <button class="tb" data-tool="eraser" title="Radieră (E)"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span class="lbl">Radieră</span></button>
       <button class="tb teacher-only" data-tool="hand" title="Mută pagina (H)"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span class="lbl">Mută</span></button>
+      <button class="tb teacher-only" data-tool="select" title="Selectează, mută și redimensionează imaginile (V)"><svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg><span class="lbl">Selectează</span></button>
+      <button class="tb teacher-only" data-tool="shape" id="shapeBtn" title="Forme geometrice (F)"><svg viewBox="0 0 24 24" id="shapeIcon"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span class="lbl">Forme</span><span style="font-size:10px">▾</span></button>
     </div>
     <div class="grp" id="colors"></div>
     <div class="grp" id="sizes"></div>
@@ -140,15 +168,20 @@
       <span id="status"><i></i><span id="statusTxt">Se pornește…</span></span>
       <button class="tb teacher-only" id="linkBtn" title="Linkul elevului"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="lbl">Link elev</span></button>
       <button class="tb" id="micBtn" title="Pornește / oprește microfonul"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span class="lbl" id="micLbl">Microfon</span></button>
+      <button class="tb" id="camBtn" title="Pornește / oprește camera"><svg viewBox="0 0 24 24"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span class="lbl" id="camLbl">Cameră</span></button>
+      <button class="tb" id="vidToggle" title="Arată / ascunde fereastra video"><span class="lbl" style="display:inline">Video</span></button>
     </div>
   </div>
   <div id="viewport">
     <div id="stage">
       <div id="page" class="tool-pen">
         <img id="bgImg" alt="" hidden>
+        <div id="items"></div>
         <canvas id="ink"></canvas>
+        <div id="sel"><i></i><i></i><i></i><i></i></div>
         <div id="cursor"></div>
       </div>
+      <div id="selBar"><button class="btn danger" id="delItemBtn">Șterge imaginea</button></div>
     </div>
   </div>
 </div>
@@ -157,6 +190,16 @@
   <button data-bg="grid">Pagină cu pătrățele</button>
   <button data-bg="lines">Pagină cu linii</button>
   <button data-bg="blank">Pagină albă</button>
+</div>
+<div class="menu" id="shapeMenu">
+  <button data-shape="line"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg>Linie</span></button>
+  <button data-shape="arrow"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M10 5h9v9"/></svg>Săgeată</span></button>
+  <button data-shape="rect"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Dreptunghi / pătrat</span></button>
+  <button data-shape="ellipse"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>Cerc / elipsă</span></button>
+  <button data-shape="tri"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 4L21 20H3z"/></svg>Triunghi</span></button>
+  <button data-shape="rtri"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4v16h16z"/></svg>Triunghi dreptunghic</span></button>
+  <button data-shape="axes"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21V3"/><path d="M3 12h18"/><path d="M9 6l3-3 3 3"/><path d="M18 9l3 3-3 3"/></svg>Sistem de axe</span></button>
+  <div class="note">Ține apăsat Shift pentru pătrat sau cerc perfect. Liniile aproape drepte se îndreaptă singure.</div>
 </div>
 
 <div id="overlay">
@@ -207,6 +250,14 @@
 
 <input type="file" id="fileIn" accept="application/pdf,image/*" hidden>
 <input type="file" id="jsonIn" accept=".json,application/json" hidden>
+<div id="vid">
+  <div id="vidHead"><span id="vidTitle">Video</span><button id="vidSize" title="Mărește / micșorează">⤢</button><button id="vidMin" title="Restrânge">–</button></div>
+  <div id="vidBody">
+    <video id="remoteVid" autoplay playsinline></video>
+    <div id="vidMsg">Se așteaptă conectarea…</div>
+    <video id="selfVid" autoplay playsinline muted></video>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -224,9 +275,9 @@ const myId = uid();
 const PAGE_W = 1600;
 const COLORS = ['#1f2328', '#1d4ed8', '#dc2626', '#15803d', '#ea580c'];
 const HL_COLOR = '#fde047';
-const SIZES = { pen: [2.5, 4.5, 8], hl: [14, 22, 34], eraser: [16, 32, 64] };
+const SIZES = { pen: [2.5, 4.5, 8], hl: [14, 22, 34], eraser: [16, 32, 64], shape: [2.5, 4.5, 8] };
 
-let tool = 'pen', color = COLORS[0], sizeIdx = 1;
+let tool = 'pen', color = COLORS[0], sizeIdx = 1, shapeKind = 'rect', selId = null;
 let state = { lessonId: uid(), name: '', pages: [], current: 0 };
 let images = {};             // imageId -> dataURL
 let scale = 1, pxScale = 1, zoom = 1, lastView = null;
@@ -235,8 +286,9 @@ const viewport = $('#viewport'), stage = $('#stage'), pageEl = $('#page'),
       canvas = $('#ink'), ctx = canvas.getContext('2d'), bgImg = $('#bgImg'), cursorEl = $('#cursor');
 
 function newPage(bg = 'grid', img = null, w = PAGE_W, h = 1000) {
-  return { id: uid(), w, h, bg, img, strokes: [] };
+  return { id: uid(), w, h, bg, img, strokes: [], items: [] };
 }
+function normPages(pages) { for (const p of pages) { if (!p.items) p.items = []; if (!p.strokes) p.strokes = []; } return pages; }
 const curPage = () => state.pages[state.current];
 const findPage = id => state.pages.find(p => p.id === id);
 
@@ -282,8 +334,12 @@ const DB = (() => {
   };
 })();
 
-function usedImageIds() { return [...new Set(state.pages.filter(p => p.img).map(p => p.img))]; }
-function hasContent() { return state.pages.some(p => p.strokes.length || p.img); }
+function usedImageIds() {
+  const s = new Set();
+  for (const p of state.pages) { if (p.img) s.add(p.img); for (const it of p.items || []) s.add(it.img); }
+  return [...s];
+}
+function hasContent() { return state.pages.some(p => p.strokes.length || p.img || (p.items && p.items.length)); }
 function snapshot() {
   const imgs = {}; for (const id of usedImageIds()) if (images[id]) imgs[id] = images[id];
   return { id: state.lessonId, name: state.name || defaultName(), date: Date.now(),
@@ -302,7 +358,8 @@ async function saveNow() {
 }
 function loadLessonObj(l, keepId = true) {
   state = { lessonId: keepId && l.id ? l.id : uid(), name: l.name || defaultName(),
-            pages: l.pages && l.pages.length ? l.pages : [newPage()], current: Math.min(l.current || 0, (l.pages || []).length - 1) };
+            pages: l.pages && l.pages.length ? normPages(l.pages) : [newPage()], current: Math.min(l.current || 0, (l.pages || []).length - 1) };
+  selId = null;
   if (state.current < 0) state.current = 0;
   images = Object.assign({}, l.images || {});
   remoteStrokes = {}; zoom = 1;
@@ -317,7 +374,46 @@ async function newLesson() {
 }
 
 // ================= drawing =================
+function arrowHead(c, x1, y1, x2, y2, sz) {
+  const a = Math.atan2(y2 - y1, x2 - x1), L = Math.max(16, sz * 4);
+  c.moveTo(x2, y2); c.lineTo(x2 - L * Math.cos(a - 0.45), y2 - L * Math.sin(a - 0.45));
+  c.moveTo(x2, y2); c.lineTo(x2 - L * Math.cos(a + 0.45), y2 - L * Math.sin(a + 0.45));
+}
+function drawShape(c, s) {
+  const [x1, y1, x2, y2] = s.box;
+  const l = Math.min(x1, x2), t = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+  c.save();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = c.fillStyle = s.color;
+  c.lineWidth = s.size; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath();
+  switch (s.kind) {
+    case 'line': c.moveTo(x1, y1); c.lineTo(x2, y2); break;
+    case 'arrow': c.moveTo(x1, y1); c.lineTo(x2, y2); arrowHead(c, x1, y1, x2, y2, s.size); break;
+    case 'rect': c.rect(l, t, w, h); break;
+    case 'ellipse': c.ellipse(l + w / 2, t + h / 2, Math.max(w / 2, 0.1), Math.max(h / 2, 0.1), 0, 0, Math.PI * 2); break;
+    case 'tri': c.moveTo(l + w / 2, t); c.lineTo(l + w, t + h); c.lineTo(l, t + h); c.closePath(); break;
+    case 'rtri': c.moveTo(l, t); c.lineTo(l, t + h); c.lineTo(l + w, t + h); c.closePath(); break;
+    case 'axes': {
+      const cx = l + w / 2, cy = t + h / 2, step = 40, tk = 6;
+      c.moveTo(l, cy); c.lineTo(l + w, cy); c.moveTo(cx, t + h); c.lineTo(cx, t);
+      arrowHead(c, l, cy, l + w, cy, s.size); arrowHead(c, cx, t + h, cx, t, s.size);
+      for (let x = cx + step; x < l + w - step / 2; x += step) { c.moveTo(x, cy - tk); c.lineTo(x, cy + tk); }
+      for (let x = cx - step; x > l + step / 2; x -= step) { c.moveTo(x, cy - tk); c.lineTo(x, cy + tk); }
+      for (let y = cy + step; y < t + h - step / 2; y += step) { c.moveTo(cx - tk, y); c.lineTo(cx + tk, y); }
+      for (let y = cy - step; y > t + step / 2; y -= step) { c.moveTo(cx - tk, y); c.lineTo(cx + tk, y); }
+      break;
+    }
+  }
+  c.stroke();
+  if (s.kind === 'axes' && w > 60 && h > 60) {
+    const cx = l + w / 2, cy = t + h / 2;
+    c.font = `italic ${Math.round(Math.max(24, s.size * 5))}px Georgia, serif`;
+    c.fillText('x', l + w - 16, cy + 32); c.fillText('y', cx + 14, t + 20); c.fillText('O', cx - 28, cy + 30);
+  }
+  c.restore();
+}
 function drawSegs(c, s, from) {
+  if (s.tool === 'shape') { drawShape(c, s); return; }
   const P = s.pts, n = P.length / 3;
   if (!n) return;
   c.save();
@@ -367,7 +463,53 @@ function layout() {
   const cw = Math.round(p.w * pxScale), ch = Math.round(p.h * pxScale);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   redraw();
+  updateSel();
   $('#zoomLbl').textContent = Math.round(zoom * 100) + '%';
+}
+// ---- image objects on the page ----
+const itemsEl = $('#items'), selEl = $('#sel'), selBar = $('#selBar');
+function posItem(el, it, p) {
+  el.style.left = it.x / p.w * 100 + '%'; el.style.top = it.y / p.h * 100 + '%';
+  el.style.width = it.w / p.w * 100 + '%'; el.style.height = it.h / p.h * 100 + '%';
+}
+function renderItems() {
+  const p = curPage(); itemsEl.innerHTML = '';
+  if (!p) return;
+  for (const it of p.items) {
+    const im = document.createElement('img');
+    im.dataset.id = it.id; im.dataset.img = it.img; im.draggable = false; im.alt = '';
+    if (images[it.img]) im.src = images[it.img];
+    posItem(im, it, p); itemsEl.appendChild(im);
+  }
+  updateSel();
+}
+function updateItemEl(it) {
+  const el = itemsEl.querySelector(`img[data-id="${it.id}"]`);
+  if (el) posItem(el, it, curPage()); else renderItems();
+}
+function updateSel() {
+  const p = curPage();
+  const it = IS_TEACHER && selId && p && p.items.find(i => i.id === selId);
+  if (!it) { selEl.style.display = 'none'; selBar.style.display = 'none'; return; }
+  posItem(selEl, it, p); selEl.style.display = 'block';
+  const left = parseFloat(pageEl.style.left), top = parseFloat(pageEl.style.top);
+  selBar.style.display = 'block';
+  selBar.style.left = left + Math.max(0, it.x) * scale + 'px';
+  selBar.style.top = Math.max(4, top + it.y * scale - 46) + 'px';
+}
+function setSel(id) { selId = id; updateSel(); }
+function deleteSelected() {
+  const p = curPage(); const i = p.items.findIndex(x => x.id === selId);
+  if (i < 0) return;
+  const [it] = p.items.splice(i, 1);
+  selId = null; renderItems(); send({ t: 'itemdel', pg: p.id, id: it.id }); markDirty();
+}
+$('#delItemBtn').onclick = deleteSelected;
+let itemSendT = 0;
+function sendItem(p, it, force) {
+  const now = performance.now();
+  if (!force && now - itemSendT < 50) return;
+  itemSendT = now; sendImg(it.img); send({ t: 'item', pg: p.id, it });
 }
 function applyBg() {
   const p = curPage();
@@ -380,7 +522,8 @@ function applyBg() {
 function render() {
   if (!state.pages.length) state.pages.push(newPage());
   state.current = Math.max(0, Math.min(state.current, state.pages.length - 1));
-  applyBg(); layout();
+  normPages(state.pages);
+  applyBg(); renderItems(); layout();
   $('#pageNum').textContent = `${state.current + 1} / ${state.pages.length}`;
   cursorEl.style.display = 'none';
   if (!IS_TEACHER) applyView();
@@ -430,14 +573,23 @@ function addPt(e) {
 pageEl.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') penSeen = Date.now();
   if (e.pointerType === 'touch' && Date.now() - penSeen < 4000) return; // palm rejection
-  if (drawing || pan) return;
+  if (drawing || pan || itemDrag) return;
   if ((tool === 'hand' && IS_TEACHER) || e.button === 1 || (e.pointerType === 'mouse' && e.button === 2)) { startPan(e); return; }
   const penEraser = e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32));
   if (e.button !== 0 && !penEraser) return;
   e.preventDefault();
   pageEl.setPointerCapture(e.pointerId);
-  const t = penEraser ? 'eraser' : (tool === 'hand' ? 'pen' : tool);
   const p = curPage();
+  if (IS_TEACHER && tool === 'select' && !penEraser) { startItemDrag(e, p); return; }
+  if (IS_TEACHER && tool === 'shape' && !penEraser) {
+    const r = pageEl.getBoundingClientRect();
+    const x = round1((e.clientX - r.left) / scale), y = round1((e.clientY - r.top) / scale);
+    const s = { id: uid(), a: myId, tool: 'shape', kind: shapeKind, color, size: SIZES.shape[sizeIdx], box: [x, y, x, y], pts: [] };
+    p.strokes.push(s);
+    drawing = { s, p, rect: r, pid: e.pointerId, shape: true };
+    cursorOff(); return;
+  }
+  const t = penEraser ? 'eraser' : (['hand', 'select', 'shape'].includes(tool) ? 'pen' : tool);
   const s = { id: uid(), a: myId, tool: t, color: t === 'hl' ? HL_COLOR : color, size: SIZES[t][sizeIdx], pts: [] };
   p.strokes.push(s);
   drawing = { s, p, rect: pageEl.getBoundingClientRect(), sent: 0, pid: e.pointerId };
@@ -450,6 +602,13 @@ pageEl.addEventListener('pointermove', e => {
   if (pan && e.pointerId === pan.pid) {
     viewport.scrollLeft = pan.sl - (e.clientX - pan.x); viewport.scrollTop = pan.st - (e.clientY - pan.y); return;
   }
+  if (itemDrag && e.pointerId === itemDrag.pid) { moveItemDrag(e); return; }
+  if (drawing && drawing.shape && e.pointerId === drawing.pid) {
+    const r = drawing.rect;
+    shapeEnd(drawing.s, (e.clientX - r.left) / scale, (e.clientY - r.top) / scale, e.shiftKey);
+    if (drawing.p === curPage()) redraw();
+    sendShape(drawing.p, drawing.s, false); return;
+  }
   if (drawing && e.pointerId === drawing.pid) {
     const before = drawing.s.pts.length / 3;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
@@ -461,9 +620,81 @@ pageEl.addEventListener('pointermove', e => {
 });
 function endPointer(e) {
   if (pan && e.pointerId === pan.pid) { pan = null; return; }
+  if (itemDrag && e.pointerId === itemDrag.pid) {
+    sendItem(curPage(), itemDrag.it, true); itemDrag = null; markDirty(); return;
+  }
   if (!drawing || e.pointerId !== drawing.pid) return;
+  if (drawing.shape) {
+    const { s, p } = drawing; drawing = null;
+    const [x1, y1, x2, y2] = s.box;
+    if (Math.abs(x2 - x1) < 3 && Math.abs(y2 - y1) < 3) {   // just a click: drop it
+      p.strokes.splice(p.strokes.indexOf(s), 1); redraw(); send({ t: 'undo', pg: p.id, id: s.id });
+    } else sendShape(p, s, true);
+    markDirty(); return;
+  }
   flush(); send({ t: 's2', id: drawing.s.id });
   drawing = null; markDirty();
+}
+const round1 = v => Math.round(v * 10) / 10;
+function shapeEnd(s, x, y, shift) {
+  const x1 = s.box[0], y1 = s.box[1];
+  let dx = x - x1, dy = y - y1;
+  if (s.kind === 'line' || s.kind === 'arrow') {
+    const ang = Math.atan2(dy, dx), len = Math.hypot(dx, dy);
+    const stepA = shift ? Math.PI / 12 : Math.PI / 2;           // Shift: every 15°, otherwise straighten near 0/90°
+    const snapped = Math.round(ang / stepA) * stepA;
+    if (shift || Math.abs(snapped - ang) < 0.06) { dx = len * Math.cos(snapped); dy = len * Math.sin(snapped); }
+  } else if (shift) {
+    const m = Math.max(Math.abs(dx), Math.abs(dy));
+    dx = (dx < 0 ? -1 : 1) * m; dy = (dy < 0 ? -1 : 1) * m;
+  }
+  s.box[2] = round1(x1 + dx); s.box[3] = round1(y1 + dy);
+}
+let shapeSendT = 0;
+function sendShape(p, s, force) {
+  const now = performance.now();
+  if (!force && now - shapeSendT < 40) return;
+  shapeSendT = now; send({ t: 'up', pg: p.id, s });
+}
+// select tool: move / resize image objects
+let itemDrag = null;
+function startItemDrag(e, p) {
+  const r = pageEl.getBoundingClientRect();
+  const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
+  const hs = 18 / scale;
+  const cur = p.items.find(i => i.id === selId);
+  if (cur) {
+    const corners = [[cur.x, cur.y, cur.x + cur.w, cur.y + cur.h], [cur.x + cur.w, cur.y, cur.x, cur.y + cur.h],
+                     [cur.x, cur.y + cur.h, cur.x + cur.w, cur.y], [cur.x + cur.w, cur.y + cur.h, cur.x, cur.y]];
+    for (const [cx, cy, ax, ay] of corners) {
+      if (Math.abs(x - cx) < hs && Math.abs(y - cy) < hs) {
+        itemDrag = { mode: 'resize', it: cur, ax, ay, ratio: cur.w / cur.h, rect: r, pid: e.pointerId }; return;
+      }
+    }
+  }
+  for (let i = p.items.length - 1; i >= 0; i--) {
+    const it = p.items[i];
+    if (x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h) {
+      setSel(it.id);
+      itemDrag = { mode: 'move', it, dx: x - it.x, dy: y - it.y, rect: r, pid: e.pointerId }; return;
+    }
+  }
+  setSel(null);
+}
+function moveItemDrag(e) {
+  const d = itemDrag, it = d.it, p = curPage();
+  const x = (e.clientX - d.rect.left) / scale, y = (e.clientY - d.rect.top) / scale;
+  if (d.mode === 'move') {
+    it.x = round1(Math.max(-it.w + 60, Math.min(p.w - 60, x - d.dx)));
+    it.y = round1(Math.max(-it.h + 60, Math.min(p.h - 60, y - d.dy)));
+  } else {
+    let w = Math.max(Math.abs(x - d.ax), Math.abs(y - d.ay) * d.ratio);
+    w = Math.max(80, Math.min(p.w * 1.5, w));
+    const h = w / d.ratio;
+    it.w = round1(w); it.h = round1(h);
+    it.x = round1(x < d.ax ? d.ax - w : d.ax); it.y = round1(y < d.ay ? d.ay - h : d.ay);
+  }
+  updateItemEl(it); updateSel(); sendItem(p, it, false);
 }
 pageEl.addEventListener('pointerup', endPointer);
 pageEl.addEventListener('pointercancel', endPointer);
@@ -514,12 +745,29 @@ function undo() {
 function setTool(t) {
   tool = t;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-  pageEl.classList.remove('tool-pen', 'tool-hl', 'tool-eraser', 'tool-hand'); pageEl.classList.add('tool-' + t);
+  pageEl.className = pageEl.className.replace(/\btool-\w+/, 'tool-' + t);
+  if (t !== 'select' && selId) setSel(null);
 }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+const shapeMenu = $('#shapeMenu');
+function openMenu(menu, btn) {
+  const r = btn.getBoundingClientRect();
+  menu.style.left = Math.min(r.left, innerWidth - 250) + 'px'; menu.style.top = r.bottom + 4 + 'px';
+  menu.classList.add('open');
+}
+$('#shapeBtn').onclick = e => {
+  e.stopPropagation(); setTool('shape'); addMenu.classList.remove('open');
+  if (shapeMenu.classList.contains('open')) shapeMenu.classList.remove('open'); else openMenu(shapeMenu, e.currentTarget);
+};
+shapeMenu.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => {
+  shapeKind = b.dataset.shape;
+  $('#shapeIcon').innerHTML = b.querySelector('svg').innerHTML;
+  setTool('shape'); shapeMenu.classList.remove('open');
+});
+shapeMenu.addEventListener('click', e => e.stopPropagation());
 COLORS.forEach((c, i) => {
   const b = document.createElement('button'); b.className = 'sw' + (i === 0 ? ' on' : ''); b.style.background = c; b.title = 'Culoare';
-  b.onclick = () => { color = c; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); if (tool !== 'pen') setTool('pen'); };
+  b.onclick = () => { color = c; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); if (tool !== 'pen' && tool !== 'shape') setTool('pen'); };
   $('#colors').appendChild(b);
 });
 [7, 11, 16].forEach((d, i) => {
@@ -536,19 +784,17 @@ $('#clearBtn').onclick = () => {
 };
 function goto(i) {
   if (i < 0 || i >= state.pages.length || i === state.current) return;
-  state.current = i; zoom = 1; render(); viewport.scrollTop = 0;
+  state.current = i; zoom = 1; selId = null; render(); viewport.scrollTop = 0;
   send({ t: 'goto', i }); sendView(); markDirty();
 }
 $('#prevBtn').onclick = () => goto(state.current - 1);
 $('#nextBtn').onclick = () => goto(state.current + 1);
 const addMenu = $('#addMenu');
 $('#addPageBtn').onclick = e => {
-  e.stopPropagation();
-  const r = e.currentTarget.getBoundingClientRect();
-  addMenu.style.left = Math.min(r.left, innerWidth - 220) + 'px'; addMenu.style.top = r.bottom + 4 + 'px';
-  addMenu.classList.toggle('open');
+  e.stopPropagation(); shapeMenu.classList.remove('open');
+  if (addMenu.classList.contains('open')) addMenu.classList.remove('open'); else openMenu(addMenu, e.currentTarget);
 };
-document.addEventListener('click', () => addMenu.classList.remove('open'));
+document.addEventListener('click', () => { addMenu.classList.remove('open'); shapeMenu.classList.remove('open'); });
 addMenu.querySelectorAll('button').forEach(b => b.onclick = () => {
   state.pages.splice(state.current + 1, 0, newPage(b.dataset.bg));
   state.current++; zoom = 1; render(); sendPages(); sendView(); markDirty();
@@ -571,6 +817,8 @@ document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p') setTool('pen'); else if (k === 'e') setTool('eraser');
   else if (IS_TEACHER && k === 'm') setTool('hl'); else if (IS_TEACHER && k === 'h') setTool('hand');
+  else if (IS_TEACHER && k === 'v') setTool('select'); else if (IS_TEACHER && k === 'f') setTool('shape');
+  else if (IS_TEACHER && selId && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); deleteSelected(); }
   else if (IS_TEACHER && (e.key === 'PageDown')) goto(state.current + 1);
   else if (IS_TEACHER && (e.key === 'PageUp')) goto(state.current - 1);
 });
@@ -581,14 +829,20 @@ $('#importBtn').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    const pages = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? await pdfToPages(f) : [await imageToPage(f)];
-    insertPages(pages);
-    toast(pages.length === 1 ? 'Am adăugat o pagină.' : `Am adăugat ${pages.length} pagini.`);
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      const pages = await pdfToPages(f);
+      insertPages(pages);
+      toast((pages.length === 1 ? 'Am adăugat o pagină.' : `Am adăugat ${pages.length} pagini.`) +
+            ' Cu „Selectează” poți muta și micșora fișa.', 5000);
+    } else {
+      await imageToItem(f);
+      toast('Trage de colțuri ca s-o micșorezi sau s-o mărești, sau de mijloc ca s-o muți.', 5000);
+    }
   } catch (err) { console.error(err); toast('Fișierul nu a putut fi deschis.'); }
 };
 function insertPages(pages) {
   const p = curPage();
-  const replaceEmpty = state.pages.length === 1 && !p.strokes.length && !p.img;
+  const replaceEmpty = state.pages.length === 1 && !p.strokes.length && !p.img && !p.items.length;
   if (replaceEmpty) { state.pages = pages; state.current = 0; }
   else { state.pages.splice(state.current + 1, 0, ...pages); state.current++; }
   zoom = 1; render(); viewport.scrollTop = 0; sendPages(); sendView(); markDirty();
@@ -606,12 +860,17 @@ async function pdfToPages(file) {
     const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
     await pg.render({ canvasContext: cx, viewport: vp }).promise;
     const id = uid(); images[id] = c.toDataURL('image/jpeg', 0.85);
-    out.push(newPage('image', id, PAGE_W, Math.round(PAGE_W * vp0.height / vp0.width)));
+    // the sheet goes on the left of a grid page, leaving room on the right to work
+    const ratio = vp0.height / vp0.width;
+    const iw = ratio >= 1 ? 900 : 1000, ih = Math.round(iw * ratio);
+    const page = newPage('grid', null, PAGE_W, Math.max(1000, ih + 60));
+    page.items.push({ id: uid(), img: id, x: 30, y: 30, w: iw, h: ih });
+    out.push(page);
   }
   return out;
 }
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
-async function imageToPage(file) {
+async function imageToItem(file) {
   const url = URL.createObjectURL(file);
   try {
     const im = await loadImg(url);
@@ -619,7 +878,14 @@ async function imageToPage(file) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
     const id = uid(); images[id] = c.toDataURL('image/jpeg', 0.88);
-    return newPage('image', id, PAGE_W, Math.round(PAGE_W * im.naturalHeight / im.naturalWidth));
+    // place it on the current page, at most ~half the width and fully inside the page
+    const p = curPage(), ratio = im.naturalHeight / im.naturalWidth;
+    let iw = Math.min(p.w * 0.5, 800), ih = iw * ratio;
+    if (ih > p.h - 60) { ih = p.h - 60; iw = ih / ratio; }
+    const it = { id: uid(), img: id, x: 30, y: 30, w: round1(iw), h: round1(ih) };
+    p.items.push(it);
+    renderItems(); setTool('select'); setSel(it.id);
+    sendItem(p, it, true); markDirty();
   } finally { URL.revokeObjectURL(url); }
 }
 
@@ -643,6 +909,7 @@ async function exportPdf() {
     const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; const cx = c.getContext('2d');
     drawPattern(cx, p);
     if (p.bg === 'image' && images[p.img]) cx.drawImage(await loadImg(images[p.img]), 0, 0, p.w, p.h);
+    for (const it of p.items || []) if (images[it.img]) cx.drawImage(await loadImg(images[it.img]), it.x, it.y, it.w, it.h);
     const ink = document.createElement('canvas'); ink.width = p.w; ink.height = p.h; const ic = ink.getContext('2d');
     for (const s of p.strokes) drawSegs(ic, s, 0);
     cx.globalCompositeOperation = 'multiply'; cx.drawImage(ink, 0, 0);
@@ -705,8 +972,11 @@ async function refreshLessons() {
 }
 
 // ================= networking (PeerJS / WebRTC) =================
-let peer = null, conn = null, call = null, micStream = null, muted = false, sentImgs = new Set(), remoteStrokes = {};
-const remoteAudio = document.createElement('audio'); remoteAudio.autoplay = true; remoteAudio.playsInline = true; document.body.appendChild(remoteAudio);
+let peer = null, conn = null, call = null, micStream = null, muted = false, camOff = false, sentImgs = new Set(), remoteStrokes = {};
+let remoteCamOn = true;
+const remoteVid = $('#remoteVid'), selfVid = $('#selfVid'), vidEl = $('#vid'), vidMsg = $('#vidMsg');
+const OTHER = IS_TEACHER ? 'Elevul' : 'Profesoara';
+$('#vidTitle').textContent = OTHER;
 const isOpen = () => conn && conn.open;
 function send(m) { if (isOpen()) { try { conn.send(m); } catch (e) { console.warn('send failed', e); } } }
 
@@ -718,18 +988,32 @@ function roomId() {
 }
 function studentLink() { return location.origin + location.pathname + '?elev=' + encodeURIComponent(roomId()); }
 
+// microphone + camera (camera is optional: without it we continue with sound only)
 async function getMic() {
   if (micStream) return micStream;
+  const md = navigator.mediaDevices;
+  const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  const video = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 24 }, facingMode: 'user' };
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (!md) throw new Error('no mediaDevices');
+    micStream = await md.getUserMedia({ audio, video });
   } catch (e) {
-    console.warn('mic', e);
-    toast('Microfonul nu a putut fi pornit. Verifică permisiunea din browser.', 5000);
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    micStream = ac.createMediaStreamDestination().stream; micStream._silent = true;
-    $('#micBtn').classList.add('muted'); $('#micLbl').textContent = 'Fără microfon';
+    console.warn('cam+mic', e);
+    try {
+      micStream = await md.getUserMedia({ audio });
+      toast('Camera nu a putut fi pornită. Continuăm doar cu sunet.', 5000);
+    } catch (e2) {
+      console.warn('mic', e2);
+      toast('Microfonul și camera nu au putut fi pornite. Verifică permisiunile din browser.', 5000);
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      micStream = ac.createMediaStreamDestination().stream; micStream._silent = true;
+      $('#micBtn').classList.add('muted'); $('#micLbl').textContent = 'Fără microfon';
+    }
   }
   micStream.getAudioTracks().forEach(t => t.enabled = !muted);
+  micStream.getVideoTracks().forEach(t => t.enabled = !camOff);
+  if (micStream.getVideoTracks().length) { selfVid.srcObject = micStream; selfVid.hidden = camOff; }
+  else { selfVid.hidden = true; $('#camBtn').classList.add('muted'); $('#camLbl').textContent = 'Fără cameră'; }
   return micStream;
 }
 $('#micBtn').onclick = () => {
@@ -737,19 +1021,101 @@ $('#micBtn').onclick = () => {
   muted = !muted; micStream.getAudioTracks().forEach(t => t.enabled = !muted);
   $('#micBtn').classList.toggle('muted', muted); $('#micLbl').textContent = muted ? 'Mut' : 'Microfon';
 };
+$('#camBtn').onclick = () => {
+  if (!micStream || !micStream.getVideoTracks().length) { toast('Camera nu e disponibilă. Verifică permisiunea din browser și reîncarcă pagina.', 4000); return; }
+  camOff = !camOff; micStream.getVideoTracks().forEach(t => t.enabled = !camOff);
+  selfVid.hidden = camOff;
+  $('#camBtn').classList.toggle('muted', camOff); $('#camLbl').textContent = camOff ? 'Cameră oprită' : 'Cameră';
+  sendCam();
+};
+function sendCam() { send({ t: 'cam', on: !camOff && !!(micStream && micStream.getVideoTracks().length) }); }
 function playRemote(stream) {
-  remoteAudio.srcObject = stream;
-  remoteAudio.play().catch(() => toast('Apasă oriunde pe pagină ca să pornești sunetul.', 5000));
+  remoteVid.srcObject = stream; updateVidMsg();
+  stream.addEventListener('addtrack', updateVidMsg);
+  remoteVid.play().catch(() => toast('Apasă oriunde pe pagină ca să pornești sunetul.', 5000));
 }
-document.addEventListener('pointerdown', () => { if (remoteAudio.srcObject && remoteAudio.paused) remoteAudio.play().catch(() => {}); });
+function clearRemote() { remoteVid.srcObject = null; updateVidMsg(); }
+function updateVidMsg() {
+  const s = remoteVid.srcObject;
+  let msg = '';
+  if (!s) msg = IS_TEACHER ? 'Se așteaptă elevul…' : 'Se așteaptă profesoara…';
+  else if (!s.getVideoTracks().length || !remoteCamOn) msg = IS_TEACHER ? 'Camera elevului e oprită' : 'Camera profesoarei e oprită';
+  vidMsg.textContent = msg; vidMsg.style.display = msg ? 'flex' : 'none';
+}
+document.addEventListener('pointerdown', () => { if (remoteVid.srcObject && remoteVid.paused) remoteVid.play().catch(() => {}); });
+
+// floating video window: drag by its title bar, three sizes, can be collapsed
+const VID_W = [220, 320, 480];
+let vidPrefs = { x: null, y: null, size: 1, min: false, hidden: false };
+try { Object.assign(vidPrefs, JSON.parse(lsGet('tabla-vid') || '{}')); } catch {}
+function saveVid() { lsSet('tabla-vid', JSON.stringify(vidPrefs)); }
+function placeVid() {
+  vidEl.style.width = VID_W[vidPrefs.size] + 'px';
+  vidEl.classList.toggle('min', vidPrefs.min);
+  if (vidPrefs.x != null) {
+    const w = vidEl.offsetWidth || VID_W[vidPrefs.size], h = vidEl.offsetHeight || 40;
+    vidPrefs.x = Math.max(0, Math.min(innerWidth - w, vidPrefs.x));
+    vidPrefs.y = Math.max(0, Math.min(innerHeight - h, vidPrefs.y));
+    vidEl.style.left = vidPrefs.x + 'px'; vidEl.style.top = vidPrefs.y + 'px';
+    vidEl.style.right = 'auto'; vidEl.style.bottom = 'auto';
+  }
+}
+function showVid(show) {
+  vidPrefs.hidden = !show; saveVid();
+  vidEl.classList.toggle('show', show); $('#vidToggle').classList.toggle('on', show);
+  placeVid();
+}
+$('#vidToggle').onclick = () => showVid(!vidEl.classList.contains('show'));
+$('#vidSize').onclick = () => { vidPrefs.size = (vidPrefs.size + 1) % VID_W.length; placeVid(); saveVid(); };
+$('#vidMin').onclick = () => { vidPrefs.min = !vidPrefs.min; $('#vidMin').textContent = vidPrefs.min ? '+' : '–'; placeVid(); saveVid(); };
+let vidDrag = null;
+$('#vidHead').addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  const r = vidEl.getBoundingClientRect();
+  vidDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pid: e.pointerId };
+  $('#vidHead').setPointerCapture(e.pointerId);
+});
+$('#vidHead').addEventListener('pointermove', e => {
+  if (!vidDrag || e.pointerId !== vidDrag.pid) return;
+  vidPrefs.x = e.clientX - vidDrag.dx; vidPrefs.y = e.clientY - vidDrag.dy; placeVid();
+});
+$('#vidHead').addEventListener('pointerup', () => { if (vidDrag) { vidDrag = null; saveVid(); } });
+window.addEventListener('resize', () => { if (vidEl.classList.contains('show')) placeVid(); });
+$('#vidMin').textContent = vidPrefs.min ? '+' : '–';
+updateVidMsg();
 
 function handle(m) {
   switch (m.t) {
     case 'img':
-      images[m.id] = m.data; if (curPage() && curPage().img === m.id) applyBg(); break;
+      images[m.id] = m.data; if (curPage() && curPage().img === m.id) applyBg();
+      itemsEl.querySelectorAll(`img[data-img="${m.id}"]`).forEach(el => el.src = m.data);
+      break;
     case 'pages':
       if (IS_TEACHER) return;
-      state.pages = m.pages; state.current = m.current; remoteStrokes = {}; render(); break;
+      state.pages = normPages(m.pages); state.current = m.current; remoteStrokes = {}; render(); break;
+    case 'up': {   // shape added / changed
+      const p = findPage(m.pg); if (!p) return;
+      const i = p.strokes.findIndex(s => s.id === m.s.id);
+      if (i >= 0) p.strokes[i] = m.s; else p.strokes.push(m.s);
+      if (p === curPage()) redraw();
+      markDirty(); break;
+    }
+    case 'item': {
+      if (IS_TEACHER) return;
+      const p = findPage(m.pg); if (!p) return;
+      const i = p.items.findIndex(x => x.id === m.it.id);
+      if (i >= 0) p.items[i] = m.it; else p.items.push(m.it);
+      if (p === curPage()) updateItemEl(m.it);
+      break;
+    }
+    case 'itemdel': {
+      if (IS_TEACHER) return;
+      const p = findPage(m.pg); if (!p) return;
+      p.items = p.items.filter(x => x.id !== m.id);
+      if (p === curPage()) renderItems();
+      break;
+    }
+    case 'cam': remoteCamOn = !!m.on; updateVidMsg(); break;
     case 'goto':
       if (IS_TEACHER) return;
       state.current = m.i; render(); break;
@@ -791,9 +1157,13 @@ function handle(m) {
     case 'curoff': cursorEl.style.display = 'none'; break;
   }
 }
+function sendImg(id) {
+  if (!IS_TEACHER || !isOpen() || sentImgs.has(id) || !images[id]) return;
+  send({ t: 'img', id, data: images[id] }); sentImgs.add(id);
+}
 function sendPages() {
   if (!IS_TEACHER || !isOpen()) return;
-  for (const id of usedImageIds()) if (!sentImgs.has(id) && images[id]) { send({ t: 'img', id, data: images[id] }); sentImgs.add(id); }
+  for (const id of usedImageIds()) sendImg(id);
   send({ t: 'pages', pages: state.pages, current: state.current });
 }
 
@@ -809,13 +1179,14 @@ function startTeacher() {
     c.on('open', () => {
       sentImgs = new Set(); remoteStrokes = {};
       setStatus('ok', 'Elev conectat'); toast('Elevul s-a conectat.');
-      sendPages(); viewT = 0; sendView();
+      sendPages(); viewT = 0; sendView(); sendCam();
     });
     c.on('data', handle);
     c.on('close', () => {
       if (conn !== c) return;
       conn = null; setStatus('', 'Elevul nu e conectat');
       if (call) { try { call.close(); } catch {} call = null; }
+      clearRemote();
     });
   });
   peer.on('call', async c => {
@@ -854,12 +1225,14 @@ function connectToTeacher() {
     if (call) { try { call.close(); } catch {} }
     call = peer.call(JOIN_ID, await getMic());
     call.on('stream', playRemote);
+    sendCam();
   });
   c.on('data', handle);
   c.on('close', () => {
     if (conn !== c) return;
     conn = null; setStatus('warn', 'Conexiunea s-a pierdut. Se reconectează…');
     if (call) { try { call.close(); } catch {} call = null; }
+    clearRemote();
     scheduleRetry(2000);
   });
   c.on('error', () => scheduleRetry());
@@ -902,12 +1275,13 @@ if (IS_TEACHER) {
   })();
   render();
   if (window.Peer) startTeacher();
-  $('#startBtn').onclick = async () => { $('#overlay').remove(); await getMic(); };
+  $('#startBtn').onclick = async () => { $('#overlay').remove(); showVid(!vidPrefs.hidden); await getMic(); sendCam(); };
 } else {
   state.pages = [newPage('blank')]; render();
   setStatus('warn', 'Apasă „Intră în lecție”');
   $('#joinBtn').onclick = async () => {
     $('#overlay').remove();
+    showVid(!vidPrefs.hidden);
     await getMic();
     if (window.Peer) startStudent();
   };

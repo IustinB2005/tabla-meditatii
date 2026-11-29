@@ -27,7 +27,10 @@ Contează puțin cine intră primul. Dacă elevul intră înainte, așteaptă au
 ## 3. Ce poate face mama
 
 - **Pix / Marker / Radieră**, 5 culori și 3 grosimi. Capătul de radieră al pixului Wacom șterge automat.
-- **Adaugă PDF / poză**: fiecare pagină din PDF devine o pagină pe tablă, pe care se poate scrie.
+- **Forme**: linie, săgeată, dreptunghi, cerc, triunghi, triunghi dreptunghic și sistem de axe. Alegi forma din meniu, apoi tragi cu pixul pe tablă. Ține Shift pentru pătrat sau cerc perfect.
+- **Adaugă PDF / poză**: fiecare pagină din PDF devine o pagină nouă, cu fișa în stânga și loc cu pătrățele în dreapta pentru rezolvare. O poză apare pe pagina curentă.
+- **Selectează**: apeși pe o poză sau o fișă ca s-o muți, tragi de colțuri ca s-o micșorezi sau s-o mărești. Butonul „Șterge imaginea” (sau tasta Delete) o scoate.
+- **Video**: fereastra mică din colț arată camera celuilalt. Se mută trăgând de bara de sus, butonul ⤢ îi schimbă mărimea, iar – o restrânge. Butonul **Cameră** din bara de sus oprește sau pornește camera ta.
 - **+ Pagină**: pagină cu pătrățele, cu linii sau albă. Săgețile ◀ ▶ schimbă pagina, iar elevul o urmează automat.
 - **− 100% +**: mărește sau micșorează. Butonul **Mută** (sau rotița mouse-ului) mută pagina mărită.
 - **Lecții**: lecția se salvează singură în browser. Aici se poate redenumi, se poate deschide o lecție veche, se poate începe una nouă sau se poate **descărca ca PDF**.
